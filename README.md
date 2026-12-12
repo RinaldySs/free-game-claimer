@@ -1,29 +1,29 @@
 # Free Game Claimer — Browser Extension
 
-Ekstensi browser Manifest V3 (Chrome, Edge, Brave, Arc) untuk mendeteksi dan mengklaim game gratis (*free-to-keep* giveaways) secara otomatis dari **Epic Games Store**, **Steam**, **GOG**, **IndieGala**, dan **Prime Gaming** sesuai jadwal pengecekan pilihan pengguna.
+A free, privacy-first Manifest V3 browser extension (Chrome, Edge, Brave, Arc) that automatically detects and claims limited-time free-to-keep PC game giveaways from **Epic Games Store**, **Prime Gaming**, **Steam**, **GOG**, and **IndieGala** on your preferred schedule.
 
-Lihat dokumen spesifikasi lengkap di [PRD.md](./PRD.md).
+For the full product specification, see [PRD.md](./PRD.md).
 
-## Fitur Utama
-- **5 Platform Utama:** Epic Games Store, Prime Gaming, Steam, GOG, dan IndieGala.
-- **Interval Pengecekan Fleksibel:** 15 menit, 30 menit, 1 jam, 3 jam, 6 jam, 12 jam, 24 jam, atau Manual.
-- **Auto-Claim & Notifikasi:** Otomatis mengklaim game baru di latar belakang menggunakan sesi login browser Anda, atau mode notifikasi saja.
-- **Aman & Privat:** 100% *client-side*, tanpa server pihak ketiga, tidak menyimpan password, dan selalu menyerahkan login / CAPTCHA ke pengguna di tab browser.
-- **Dark Mode Popup UI:** Tab **Free Games** dengan filter toko + tombol **Claim All**, serta tab **Settings** lengkap.
+## Key Features
+- **5 Supported Storefronts:** Epic Games Store, Prime Gaming (Amazon Luna), Steam, GOG, and IndieGala.
+- **Customizable Check Frequency:** Choose between every 15 minutes, 30 minutes, 1 hour, 3 hours, 6 hours, 12 hours, 24 hours, or manual checks only.
+- **Auto-Claim & Desktop Notifications:** Automatically claims newly discovered giveaways in the background using your existing browser sessions, or runs in notify-only mode.
+- **Private & Safe by Design:** 100% client-side with zero telemetry or third-party servers. Never stores passwords and always hands off login prompts or security checks/CAPTCHAs to you in a visible tab.
+- **Modern Dark Mode Popup UI:** Quick store filters, total claimed games counter, **Claim All** action, and full per-store settings.
 
-## Cara Build & Install di Chrome
+## Installation (Load Unpacked)
 
-1. Install dependencies dan build ekstensi:
+1. Install dependencies and build the extension:
    ```bash
    npm install
    npm run build
    ```
-2. Buka Chrome / Edge / Brave lalu kunjungi `chrome://extensions`.
-3. Aktifkan **Developer mode** di pojok kanan atas.
-4. Klik **Load unpacked** dan pilih folder `dist/` di dalam direktori proyek ini.
+2. Open Chrome, Edge, or Brave and navigate to `chrome://extensions`.
+3. Enable **Developer mode** in the top-right corner.
+4. Click **Load unpacked** and select the `dist/` directory inside this repository.
 
-## Perintah Pengembangan
-- `npm run typecheck` — Pemeriksaan tipe TypeScript (`tsc --noEmit`)
-- `npm test` — Menjalankan seluruh unit test (Vitest)
-- `npm run build` — Build produksi Manifest V3 ke folder `dist/`
-- `npm run dev` — Preview antarmuka popup di browser lokal
+## Development Scripts
+- `npm run typecheck` — Run TypeScript type checking (`tsc --noEmit`)
+- `npm test` — Run all unit tests with Vitest
+- `npm run build` — Build the production Manifest V3 bundle into `dist/`
+- `npm run dev` — Preview the popup UI locally in the browser
