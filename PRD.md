@@ -1,207 +1,199 @@
 # Product Requirements Document (PRD)
 # Free Game Claimer — Browser Extension
 
-**Versi:** 1.0.0  
-**Tanggal:** 13 Desember 2026  
-**Platform Target:** Google Chrome, Microsoft Edge, Brave, Arc, dan browser berbasis Chromium lainnya (Manifest V3)
+**Version:** 1.0.0  
+**Date:** December 13, 2026  
+**Target Platforms:** Google Chrome, Microsoft Edge, Brave, Arc, and other Chromium-based browsers (Manifest V3)
 
 ---
 
-## 1. Ringkasan Produk (Product Overview)
+## 1. Product Overview
 
-**Free Game Claimer** adalah ekstensi browser gratis berbasis Manifest V3 yang secara otomatis mendeteksi dan membantu mengklaim game gratis (giveaway berbatas waktu / *free-to-keep*) dari 5 platform distribusi game PC utama: **Steam**, **Epic Games Store**, **GOG**, **IndieGala**, dan **Prime Gaming**.
+**Free Game Claimer** is a free Manifest V3 browser extension that automatically detects and helps claim limited-time free-to-keep PC game giveaways across 5 major digital storefronts: **Steam**, **Epic Games Store**, **GOG**, **IndieGala**, and **Prime Gaming (Amazon Luna)**.
 
-Pengguna sering melewatkan giveaway game gratis karena jadwal promosi tiap platform berbeda-beda dan masa berlakunya singkat. Ekstensi ini memecahkan masalah tersebut dengan menjadwalkan pengecekan berkala di latar belakang sesuai interval pilihan pengguna, menampilkan daftar game gratis yang sedang aktif dalam popup yang bersih, serta mengotomatiskan alur klaim menggunakan sesi login browser pengguna yang sudah ada.
-
----
-
-## 2. Tujuan & Metrik Keberhasilan (Goals & Success Metrics)
-
-### Tujuan Utama
-1. **Deteksi Otomatis Multi-Platform:** Mengumpulkan daftar game gratis aktif dari 5 toko (Epic Games, Steam, GOG, IndieGala, Prime Gaming) secara berkala.
-2. **Klaim Otomatis & Aman:** Mengklaim game secara otomatis memanfaatkan sesi login browser pengguna, tanpa menyimpan password/kredensial sensitif.
-3. **Kontrol Penuh Pengguna:** Memberikan pengaturan fleksibel untuk frekuensi pengecekan, pemilihan toko aktif, mode otomatis vs notifikasi saja, serta riwayat klaim.
-4. **Antarmuka Ringkas & Intuitif:** Menyediakan popup UI bertema gelap (*dark mode*) dengan tab **Free Games** dan **Settings**, filter platform cepat, dan counter total game yang telah diklaim.
-
-### Non-Goals (Di Luar Ruang Lingkup)
-- Tidak melewati (*bypass*) CAPTCHA, proteksi anti-bot, atau verifikasi 2FA. Jika toko meminta login atau CAPTCHA, ekstensi berhenti dan memberi notifikasi agar pengguna menyelesaikannya secara manual di tab browser.
-- Tidak menyimpan username/password pengguna atau menggunakan server backend eksternal yang mengumpulkan data pribadi.
-- Tidak mengklaim game *free-to-play* permanen yang bukan merupakan giveaway/promosi berbatas waktu.
+Players frequently miss free giveaways because each platform runs promotions on different schedules with short redemption windows. This extension solves the problem by running periodic background checks on a user-defined interval, displaying active free games in a clean dark-mode popup, and automating the claim flow using the user's existing browser sessions.
 
 ---
 
-## 3. Target Pengguna (User Personas)
+## 2. Goals & Non-Goals
 
-- **Casual & Enthusiast PC Gamer:** Memiliki akun di beberapa storefront (Steam, Epic, GOG, Prime Gaming, IndieGala) dan ingin membangun koleksi game gratis tanpa harus mengecek tiap toko setiap minggu.
-- **Busy Professional:** Tidak sempat memantau media sosial atau berita diskon game, menginginkan notifikasi dan klaim otomatis di latar belakang.
+### Core Goals
+1. **Multi-Platform Automatic Detection:** Aggregate active free-to-keep giveaways from 5 storefronts (Epic Games, Prime Gaming, Steam, GOG, IndieGala) on a schedule.
+2. **Safe & Automated Claiming:** Claim games automatically using existing browser sessions without storing passwords or sensitive credentials.
+3. **Full User Control:** Provide flexible configuration for check frequency, per-store toggles, auto-claim vs. notify-only mode, and claim history management.
+4. **Compact & Intuitive UI:** Deliver a dark-mode popup with **Free Games** and **Settings** tabs, quick store filter pills, and a total claimed games counter.
+
+### Non-Goals
+- Never bypass CAPTCHAs, anti-bot challenges, or 2FA checks. When a storefront requires sign-in or security verification, the extension pauses and notifies the user to complete it manually in the opened tab.
+- Never store user passwords or rely on an external backend server that collects personal data.
+- Do not list permanent free-to-play titles that are not limited-time giveaways.
 
 ---
 
-## 4. Kebutuhan Fungsional (Functional Requirements)
+## 3. Target Users
 
-### 4.1. Integrasi 5 Platform Game (Store Fetchers)
-Setiap platform memiliki modul *fetcher* terpisah yang menormalkan data ke skema `FreeGame` standar (`id`, `store`, `title`, `description`, `imageUrl`, `storeUrl`, `freeUntil`, `status`):
+- **Casual & Enthusiast PC Gamers:** Own accounts across multiple storefronts (Steam, Epic, GOG, Prime Gaming, IndieGala) and want to build their library without manually checking each store every week.
+- **Busy Professionals:** Don't have time to track giveaway announcements on social media and prefer background detection with automatic claiming or desktop alerts.
 
-| Platform | ID | Sumber Data Giveaway | Alur Klaim |
+---
+
+## 4. Functional Requirements
+
+### 4.1. 5 Storefront Integrations (Store Fetchers)
+Each storefront is implemented as an isolated fetcher module that normalizes giveaways into a unified `FreeGame` schema (`id`, `store`, `title`, `description`, `imageUrl`, `storeUrl`, `freeUntil`, `status`):
+
+| Storefront | ID | Giveaway Data Source | Claim Flow |
 |---|---|---|---|
-| **Epic Games Store** | `epic` | Epic Store Free Games Promotions API (`freeGamesPromotions`) | Buka halaman produk -> klik tombol *Get* -> *Place Order* |
-| **Steam** | `steam` | Steam Store Search (`maxprice=free&specials=1`) | Buka halaman app -> klik *Add to Account* |
-| **GOG** | `gog` | Halaman giveaway & katalog promosi 100% off GOG | Buka halaman giveaway/produk -> klik *Claim* / *Add to library* |
-| **IndieGala** | `indiegala` | Halaman `freebies.indiegala.com` | Buka halaman freebie -> klik *Add to Your Library* |
-| **Prime Gaming** | `prime` | Halaman penawaran `gaming.amazon.com` | Buka halaman offer -> klik *Claim game* |
+| **Epic Games Store** | `epic` | Epic Store Free Games Promotions API (`freeGamesPromotions`) | Open product page -> click **Get** -> **Place Order** |
+| **Steam** | `steam` | Steam Store Search (`maxprice=free&specials=1`) | Open app page -> click **Add to Account** |
+| **GOG** | `gog` | GOG Catalog API (100% off discounted games) & Giveaway page | Open giveaway/product page -> click **Claim** / **Add to library** |
+| **IndieGala** | `indiegala` | `freebies.indiegala.com` showcase | Open freebie page -> click **Add to Your Library** |
+| **Prime Gaming** | `prime` | Amazon Luna / Prime Gaming claims page (`luna.amazon.com/claims/home`) | Open offer page -> click **Claim game** |
 
-### 4.2. Penjadwalan Pengecekan (Configurable Check Interval)
-- Menggunakan `chrome.alarms` API agar berjalan hemat daya sesuai standar Manifest V3.
-- Pilihan interval pengecekan:
-  - Setiap **15 menit**
-  - Setiap **30 menit**
-  - Setiap **1 jam** (default)
-  - Setiap **3 jam**
-  - Setiap **6 jam**
-  - Setiap **12 jam**
-  - Setiap **24 jam**
-  - **Manual saja** (nonaktifkan pengecekan otomatis)
-- Menyediakan tombol **Check Now** untuk memicu pemindaian instan kapan saja.
+### 4.2. Configurable Check Schedule
+- Powered by the `chrome.alarms` API to remain power-efficient under Manifest V3.
+- Supported check intervals:
+  - Every **15 minutes**
+  - Every **30 minutes**
+  - Every **1 hour** (default)
+  - Every **3 hours**
+  - Every **6 hours**
+  - Every **12 hours**
+  - Every **24 hours**
+  - **Manual only** (disables scheduled checks)
+- Includes a **Check** button in the header for on-demand scanning at any time.
 
-### 4.3. Mesin Klaim Otomatis (Auto-Claim Engine)
-- Menjalankan antrean klaim (*claim queue*) secara berurutan agar tidak membebani browser atau memicu rate-limit toko.
-- Memanfaatkan *content script* khusus per toko yang mendeteksi tombol klaim secara akurat.
-- **Deteksi Login & CAPTCHA:**
-  - Jika pengguna belum login di toko terkait, status game ditandai `login_required`, tab difokuskan (atau dikirim notifikasi), dan pengguna diarahkan login.
-  - Jika muncul CAPTCHA / verifikasi keamanan, status ditandai `captcha_required` dan ekstensi menyerahkan interaksi sepenuhnya ke pengguna.
-- Menyimpan daftar ID game yang sudah diklaim di `chrome.storage.local` agar tidak diklaim berulang kali.
-- Mendukung mode:
-  - **Auto-Claim ON:** Otomatis mengklaim game baru saat pengecekan berkala menemukan giveaway.
-  - **Auto-Claim OFF (Notify Only):** Hanya memberi tahu pengguna dan menampilkan tombol **Claim** manual pada tiap kartu game.
+### 4.3. Auto-Claim Engine
+- Processes claims sequentially to avoid overwhelming browser tabs or triggering storefront rate limits.
+- Uses a store-aware content script to locate and trigger the official claim button.
+- **Login & CAPTCHA Handling:**
+  - If the user is signed out, marks the game as `login_required`, focuses the opened tab, and sends a desktop notification so the user can sign in.
+  - If a CAPTCHA or security check appears, marks the game as `captcha_required` and hands control to the user in the foreground tab.
+- Persists claimed game IDs in `chrome.storage.local` to prevent duplicate claims.
+- Supports two operating modes:
+  - **Auto-Claim ON:** Automatically claims newly discovered giveaways during scheduled checks.
+  - **Auto-Claim OFF (Notify Only):** Alerts the user and lets them click **Claim** or **Claim All** manually.
 
 ### 4.4. Popup UI
-Mengacu pada desain referensi:
 1. **Header:**
-   - Ikon brand gamepad berwarna ungu.
-   - Judul: **Free Game Claimer**
-   - Subjudul dinamis: `{N} games claimed`
-   - Tombol aksi cepat *Refresh / Check Now* dan indikator waktu pengecekan terakhir.
-2. **Tab Navigasi:**
+   - Purple gamepad brand icon.
+   - Title: **Free Game Claimer**
+   - Dynamic subtitle: `{N} games claimed`
+   - Quick **Check** button with loading spinner.
+2. **Navigation Tabs:**
    - **Settings**
-   - **Free Games** (default aktif, garis bawah hijau emerald `#22c55e`)
-3. **Tab Free Games:**
-   - Filter pill horizontal: `All`, `Epic`, `Prime`, `Steam`, `GOG`, `IndieGala` (bisa memilih satu atau semua platform).
-   - Bar ringkasan jumlah game tersedia + tombol **Claim All**.
-   - Daftar kartu game:
-     - Thumbnail 16:9 dengan fallback visual jika gambar gagal dimuat.
-     - Judul game (tebal, putih).
-     - Metadata: `{Nama Toko} · Free until {Tanggal}` (contoh: `Epic Games · Free until Dec 10`).
-     - Deskripsi singkat maksimal 2 baris dengan elipsis.
-     - Status badge / tombol aksi: `Claim`, `Claiming...`, `Claimed`, `Login Required`, atau `Action Needed`.
-4. **Tab Settings:**
-   - Dropdown/pilihan **Check Frequency**.
-   - Toggle **Auto-Claim Free Games**.
-   - Toggle **Desktop Notifications**.
-   - Toggle **Open Claim Tabs in Background**.
-   - Toggle per platform (**Epic Games**, **Prime Gaming**, **Steam**, **GOG**, **IndieGala**).
-   - Informasi riwayat klaim + tombol **Clear Claim History** dan **Reset Settings**.
+   - **Free Games** (active by default with emerald green `#22c55e` bottom indicator)
+3. **Free Games Tab:**
+   - Horizontal store filter pills: `Epic`, `Prime`, `Steam`, `GOG`, `IndieGala`.
+   - Summary bar with active game count, last checked time, and **Claim All** button.
+   - Game cards featuring:
+     - 16:9 thumbnail with clean fallback placeholder.
+     - Bold game title (clickable to open the storefront page).
+     - Metadata line: `{Store Name} · Free until {Month Day}` (e.g. `Epic Games · Free until Dec 10`).
+     - 2-line clamped description.
+     - Status badge / action controls (`Claim`, `Claiming...`, `✓ Claimed`, `Sign in needed`, `Verify in tab`, `Retry`).
+4. **Settings Tab:**
+   - **Check Frequency** selector.
+   - **Auto-Claim Free Games** toggle.
+   - **Desktop Notifications** toggle.
+   - **Claim in Background Tabs** toggle.
+   - Per-store enable/disable toggles (**Epic Games**, **Prime Gaming**, **Steam**, **GOG**, **IndieGala**).
+   - Claim history summary with **Clear Claim History** and **Reset Defaults** actions.
 
-### 4.5. Notifikasi & Badge Ekstensi
-- Badge ikon ekstensi menampilkan angka jumlah game gratis yang belum diklaim.
-- Notifikasi desktop (`chrome.notifications`) muncul saat:
-  - Ditemukan giveaway baru.
-  - Game berhasil diklaim.
-  - Diperlukan tindakan manual pengguna (login / CAPTCHA).
-
----
-
-## 5. Kebutuhan Non-Fungsional (Non-Functional Requirements)
-
-- **Privasi & Keamanan:** 100% *client-side*. Tidak ada telemetri, tidak ada pengiriman cookie/token ke pihak ketiga. Semua data disimpan lokal di `chrome.storage.local`.
-- **Performa:** Popup terbuka dalam `< 150ms` dengan data tersimpan di cache lokal; background service worker hanya aktif saat alarm berbunyi atau dipicu pengguna.
-- **Ketahanan (Resilience):** Jika satu toko gagal diakses atau struktur HTML berubah, 4 toko lainnya tetap berjalan normal tanpa membuat ekstensi crash.
-- **Aksesibilitas & Responsivitas:** Lebar popup optimal `390px` dengan tinggi dinamis hingga `580px`, kontras warna memenuhi standar keterbacaan *dark mode*.
+### 4.5. Notifications & Extension Badge
+- Extension toolbar badge displays the number of currently unclaimed giveaways.
+- Desktop notifications (`chrome.notifications`) fire when:
+  - New free games are discovered.
+  - A game is successfully claimed.
+  - Manual user action is required (sign-in or security verification).
 
 ---
 
-## 6. Arsitektur Teknis (Technical Architecture)
+## 5. Non-Functional Requirements
+
+- **Privacy & Security:** 100% client-side execution. No telemetry and no external servers. All settings, cache, and claim history remain in `chrome.storage.local`.
+- **Performance:** Popup opens in `< 150ms` from local cache; the MV3 service worker wakes only on alarm triggers or user interaction.
+- **Resilience:** Store fetchers run independently; if one storefront fails or changes markup, the other 4 stores continue working normally and previously cached entries are preserved.
+- **Usability:** Fixed `390px` popup width with responsive vertical scrolling up to `560px` height and high-contrast dark-mode typography.
+
+---
+
+## 6. Technical Architecture
 
 ### Tech Stack
-- **Manifest:** Chrome Extension Manifest V3
-- **Bahasa:** TypeScript (strict mode)
-- **UI Framework:** React 19 + CSS modern (variabel warna dark mode, tanpa bloat runtime)
-- **Bundler:** Vite (multi-entry build untuk Popup, Background Service Worker, dan Content Scripts)
-- **Testing:** Vitest (unit test untuk parser 5 toko, storage manager, scheduler, dan claim queue)
+- **Extension Platform:** Chrome Extension Manifest V3
+- **Language:** TypeScript (strict mode)
+- **UI Framework:** React 19 + modern CSS custom properties
+- **Bundler:** Vite (popup bundle) + esbuild (self-contained ESM service worker and IIFE content script)
+- **Testing:** Vitest (unit tests for all 5 store parsers and formatting utilities)
 
-### Struktur Direktori
+### Directory Structure
 ```text
 free-game-claimer/
 ├── PRD.md
+├── README.md
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
+├── popup.html
+├── scripts/
+│   ├── build-scripts.mjs         # Bundles background.js (ESM) & content/claimer.js (IIFE)
+│   └── generate-icons.mjs        # Generates PNG extension icons (16, 32, 48, 128)
 ├── public/
 │   ├── manifest.json
 │   └── icons/
-│       ├── icon-16.png
-│       ├── icon-32.png
-│       ├── icon-48.png
-│       └── icon-128.png
 └── src/
-    ├── types/
-    │   └── index.ts              # Skema FreeGame, StoreId, UserSettings, Messages
+    ├── types/index.ts            # FreeGame, StoreId, UserSettings, RuntimeMessage types
     ├── shared/
-    │   ├── constants.ts          # Default settings, metadata toko, interval opsi
-    │   ├── storage.ts            # Wrapper chrome.storage.local
-    │   └── format.ts             # Formatter tanggal & teks
+    │   ├── constants.ts          # Default settings, store metadata, interval options
+    │   ├── storage.ts            # chrome.storage.local helpers
+    │   └── format.ts             # Date, HTML stripping, and truncation utilities
     ├── background/
-    │   ├── index.ts              # Entry point Service Worker (alarms, messages, lifecycle)
-    │   ├── scheduler.ts          # Manajemen chrome.alarms
-    │   ├── claimer.ts            # Antrean klaim berbasis tab + content script messaging
-    │   ├── notifications.ts      # Notifikasi desktop & badge counter
+    │   ├── index.ts              # Service worker entry point
+    │   ├── scheduler.ts          # chrome.alarms scheduler
+    │   ├── claimer.ts            # Tab-based claim orchestrator
+    │   ├── notifications.ts      # Desktop notifications & badge updates
     │   └── fetchers/
-    │       ├── index.ts          # Agregasi semua store fetcher
-    │       ├── epic.ts           # Epic Games API fetcher & parser
-    │       ├── steam.ts          # Steam free promotions fetcher & parser
-    │       ├── gog.ts            # GOG giveaway fetcher & parser
-    │       ├── indiegala.ts      # IndieGala freebies fetcher & parser
-    │       └── prime.ts          # Prime Gaming offers fetcher & parser
+    │       ├── index.ts
+    │       ├── epic.ts
+    │       ├── steam.ts
+    │       ├── gog.ts
+    │       ├── indiegala.ts
+    │       └── prime.ts
     ├── content/
-    │   └── claimer.ts            # Content script otomatis untuk 5 domain toko
+    │   └── claimer.ts            # Storefront claim automation content script
     ├── popup/
-    │   ├── index.html
     │   ├── main.tsx
     │   ├── App.tsx
+    │   ├── runtime.ts
     │   ├── styles.css
     │   └── components/
-    │       ├── Header.tsx
-    │       ├── TabBar.tsx
-    │       ├── StoreFilter.tsx
-    │       ├── GameCard.tsx
-    │       ├── FreeGamesTab.tsx
-    │       └── SettingsTab.tsx
     └── __tests__/
-        ├── fetchers.test.ts      # Unit test parser Epic, Steam, GOG, IndieGala, Prime
-        ├── format.test.ts        # Unit test formatter tanggal & status
-        └── storage.test.ts       # Unit test state & settings persistence
+        ├── fetchers.test.ts
+        └── format.test.ts
 ```
 
 ---
 
 ## 7. Permissions (Manifest V3)
 
-| Permission | Tujuan |
+| Permission | Purpose |
 |---|---|
-| `storage` | Menyimpan pengaturan pengguna, cache daftar game gratis, dan riwayat klaim. |
-| `alarms` | Menjadwalkan pengecekan giveaway berkala sesuai interval pilihan pengguna. |
-| `notifications` | Mengirim notifikasi saat game baru ditemukan, diklaim, atau butuh login/CAPTCHA. |
-| `tabs` | Membuka halaman toko saat mengklaim game dan menutupnya setelah selesai. |
-| `host_permissions` | Mengakses endpoint publik dan menjalankan content script pada domain resmi Epic Games, Steam, GOG, IndieGala, dan Prime Gaming. |
+| `storage` | Persist user settings, cached giveaways, and claim history locally. |
+| `alarms` | Schedule periodic giveaway checks on the user's selected interval. |
+| `notifications` | Alert the user about new giveaways, completed claims, or required login/verification. |
+| `tabs` | Open storefront pages to claim games and close background tabs upon completion. |
+| `host_permissions` | Fetch public giveaway listings and run the claim content script on official domains for Epic Games, Steam, GOG, IndieGala, and Prime Gaming (`gaming.amazon.com` & `luna.amazon.com`). |
 
 ---
 
-## 8. Rencana Verifikasi & Pengujian (Testing Plan)
+## 8. Verification & Testing Plan
 
 1. **Unit Testing (Vitest):**
-   - Pengujian parsing respons JSON/HTML dari masing-masing 5 platform (termasuk edge case: game tidak gratis, tanggal berakhir kosong, respons error).
-   - Pengujian penyimpanan dan pembaruan pengaturan serta deduplikasi game yang sudah diklaim.
+   - Verify JSON/HTML parsers for all 5 storefronts, including non-free exclusions and missing metadata edge cases.
+   - Verify date and text formatting utilities.
 2. **Type-Checking & Production Build:**
-   - `tsc --noEmit` bebas error.
-   - `npm run build` menghasilkan folder `dist/` siap muat (*Load Unpacked*) di `chrome://extensions`.
-3. **Verifikasi Visual & Fungsional Popup:**
-   - Memastikan UI popup tampil rapi sesuai desain (header dengan counter, tab Settings & Free Games, filter 5 toko, kartu game, dan halaman Settings).
+   - `npm run typecheck` (`tsc --noEmit`) passes with zero errors.
+   - `npm run build` produces a ready-to-load `dist/` folder for `chrome://extensions` (**Load unpacked**).
+3. **Runtime Verification:**
+   - Confirm zero CORS/manifest errors in Chrome Extensions DevTools and verify UI tabs, filters, and settings persistence.
