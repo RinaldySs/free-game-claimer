@@ -1,9 +1,10 @@
 import { stripHtml } from '../../shared/format';
 import type { FreeGame, StoreFetchResult } from '../../types';
+import { fetchFromGamerPower } from './gamerpower';
 
 const EPIC_FREE_GAMES_URLS = [
-  'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US',
   'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US',
+  'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US',
 ];
 
 interface EpicPromotionalOffer {
@@ -130,11 +131,7 @@ export async function fetchEpicGames(): Promise<StoreFetchResult> {
 
   for (const url of EPIC_FREE_GAMES_URLS) {
     try {
-      const res = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        credentials: 'omit',
-      });
+      const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) {
         lastError = `HTTP ${res.status}`;
         continue;
@@ -150,10 +147,21 @@ export async function fetchEpicGames(): Promise<StoreFetchResult> {
     }
   }
 
-  return {
-    store: 'epic',
-    games: [],
-    fetchedAt,
-    error: lastError,
-  };
+  // Fallback to GamerPower API if Epic CDN is unreachable or blocked
+  try {
+    const fallbackGames = await fetchFromGamerPower('epic');
+    return {
+      store: 'epic',
+      games: fallbackGames,
+      fetchedAt,
+    };
+  } catch (fallbackErr) {
+    const fallbackMsg = fallbackErr instanceof Error ? fallbackErr.message : '';
+    return {
+      store: 'epic',
+      games: [],
+      fetchedAt,
+      error: fallbackMsg ? `${lastError} (fallback: ${fallbackMsg})` : lastError,
+    };
+  }
 }

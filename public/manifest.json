@@ -30,15 +30,15 @@
     "tabs"
   ],
   "host_permissions": [
-    "https://*.ak.epicgames.com/*",
-    "https://store.epicgames.com/*",
+    "https://*.epicgames.com/*",
     "https://store.steampowered.com/*",
     "https://www.gog.com/*",
     "https://catalog.gog.com/*",
     "https://freebies.indiegala.com/*",
     "https://www.indiegala.com/*",
     "https://gaming.amazon.com/*",
-    "https://luna.amazon.com/*"
+    "https://luna.amazon.com/*",
+    "https://www.gamerpower.com/*"
   ],
   "content_scripts": [
     {

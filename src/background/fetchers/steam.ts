@@ -1,5 +1,6 @@
 import { stripHtml } from '../../shared/format';
 import type { FreeGame, StoreFetchResult } from '../../types';
+import { fetchFromGamerPower } from './gamerpower';
 
 const STEAM_FREE_SPECIALS_URL =
   'https://store.steampowered.com/search/results/?query&maxprice=free&specials=1&infinite=1';
@@ -60,11 +61,7 @@ export function parseSteamSearchHtml(html: string, now = new Date()): FreeGame[]
 export async function fetchSteamGames(): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
   try {
-    const res = await fetch(STEAM_FREE_SPECIALS_URL, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      credentials: 'omit',
-    });
+    const res = await fetch(STEAM_FREE_SPECIALS_URL, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
@@ -75,11 +72,16 @@ export async function fetchSteamGames(): Promise<StoreFetchResult> {
       fetchedAt,
     };
   } catch (err) {
-    return {
-      store: 'steam',
-      games: [],
-      fetchedAt,
-      error: err instanceof Error ? err.message : 'Failed to fetch Steam giveaways',
-    };
+    try {
+      const fallbackGames = await fetchFromGamerPower('steam');
+      return { store: 'steam', games: fallbackGames, fetchedAt };
+    } catch {
+      return {
+        store: 'steam',
+        games: [],
+        fetchedAt,
+        error: err instanceof Error ? err.message : 'Failed to fetch Steam giveaways',
+      };
+    }
   }
 }

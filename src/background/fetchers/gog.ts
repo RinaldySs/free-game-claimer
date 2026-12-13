@@ -1,5 +1,6 @@
 import { stripHtml } from '../../shared/format';
 import type { FreeGame, StoreFetchResult } from '../../types';
+import { fetchFromGamerPower } from './gamerpower';
 
 const GOG_CATALOG_FREE_URL =
   'https://catalog.gog.com/v1/catalog?limit=20&price=between:0,0&discounted=eq:true&productType=in:game,pack&order=desc:trending';
@@ -53,11 +54,7 @@ export function parseGogCatalogResponse(data: GogCatalogResponse, now = new Date
 export async function fetchGogGames(): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
   try {
-    const res = await fetch(GOG_CATALOG_FREE_URL, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      credentials: 'omit',
-    });
+    const res = await fetch(GOG_CATALOG_FREE_URL, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
@@ -68,11 +65,16 @@ export async function fetchGogGames(): Promise<StoreFetchResult> {
       fetchedAt,
     };
   } catch (err) {
-    return {
-      store: 'gog',
-      games: [],
-      fetchedAt,
-      error: err instanceof Error ? err.message : 'Failed to fetch GOG giveaways',
-    };
+    try {
+      const fallbackGames = await fetchFromGamerPower('gog');
+      return { store: 'gog', games: fallbackGames, fetchedAt };
+    } catch {
+      return {
+        store: 'gog',
+        games: [],
+        fetchedAt,
+        error: err instanceof Error ? err.message : 'Failed to fetch GOG giveaways',
+      };
+    }
   }
 }

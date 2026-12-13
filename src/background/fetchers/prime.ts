@@ -1,5 +1,6 @@
 import { stripHtml } from '../../shared/format';
 import type { FreeGame, StoreFetchResult } from '../../types';
+import { fetchFromGamerPower } from './gamerpower';
 
 const PRIME_GAMING_HOME_URL = 'https://luna.amazon.com/claims/home';
 
@@ -65,19 +66,21 @@ export function parsePrimeGamingHtml(html: string, now = new Date()): FreeGame[]
 export async function fetchPrimeGames(): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
   try {
-    const res = await fetch(PRIME_GAMING_HOME_URL, {
-      cache: 'no-store',
-      credentials: 'omit',
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+    const res = await fetch(PRIME_GAMING_HOME_URL, { cache: 'no-store' });
+    if (res.ok) {
+      const html = await res.text();
+      const directGames = parsePrimeGamingHtml(html);
+      if (directGames.length > 0) {
+        return { store: 'prime', games: directGames, fetchedAt };
+      }
     }
-    const html = await res.text();
-    return {
-      store: 'prime',
-      games: parsePrimeGamingHtml(html),
-      fetchedAt,
-    };
+  } catch {
+    // Fall through to GamerPower fallback
+  }
+
+  try {
+    const fallbackGames = await fetchFromGamerPower('prime');
+    return { store: 'prime', games: fallbackGames, fetchedAt };
   } catch (err) {
     return {
       store: 'prime',

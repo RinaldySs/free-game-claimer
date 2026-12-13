@@ -32,8 +32,17 @@ async function runGiveawayCheck(triggerAutoClaim: boolean): Promise<void> {
       getClaimedHistory(),
     ]);
 
+    const normalizeTitleKey = (store: StoreId, title: string) =>
+      `${store}:${title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}`;
+
     const claimedIds = new Set(claimedHistory.map((item) => item.id));
+    const claimedTitleKeys = new Set(
+      claimedHistory.map((item) => normalizeTitleKey(item.store, item.title)),
+    );
     const existingById = new Map(existingGames.map((g) => [g.id, g]));
+    const existingByTitleKey = new Map(
+      existingGames.map((g) => [normalizeTitleKey(g.store, g.title), g]),
+    );
     const storeErrors: Partial<Record<StoreId, string>> = {};
     const mergedGames: FreeGame[] = [];
     const newlyDiscovered: FreeGame[] = [];
@@ -51,8 +60,12 @@ async function runGiveawayCheck(triggerAutoClaim: boolean): Promise<void> {
       }
 
       for (const fetchedGame of result.games) {
-        const previous = existingById.get(fetchedGame.id);
-        const alreadyClaimed = claimedIds.has(fetchedGame.id) || previous?.status === 'claimed';
+        const titleKey = normalizeTitleKey(fetchedGame.store, fetchedGame.title);
+        const previous = existingById.get(fetchedGame.id) ?? existingByTitleKey.get(titleKey);
+        const alreadyClaimed =
+          claimedIds.has(fetchedGame.id) ||
+          claimedTitleKeys.has(titleKey) ||
+          previous?.status === 'claimed';
 
         const merged: FreeGame = {
           ...fetchedGame,

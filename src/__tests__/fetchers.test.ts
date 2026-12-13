@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseEpicResponse } from '../background/fetchers/epic';
+import { parseGamerPowerResponse } from '../background/fetchers/gamerpower';
 import { parseGogCatalogResponse } from '../background/fetchers/gog';
 import { parseIndieGalaHtml } from '../background/fetchers/indiegala';
 import { parsePrimeGamingHtml } from '../background/fetchers/prime';
@@ -150,6 +151,41 @@ describe('Store giveaway parsers', () => {
       store: 'prime',
       title: 'Death Stranding',
       freeUntil: '2026-12-10T00:00:00.000Z',
+    });
+  });
+
+  it('parses GamerPower fallback responses and cleans giveaway title suffixes', () => {
+    const games = parseGamerPowerResponse(
+      [
+        {
+          id: 501,
+          title: 'Skull and Bones Deluxe Edition (Epic Games) Giveaway',
+          description: 'Sail the high seas.',
+          image: 'https://gp.test/sb.jpg',
+          open_giveaway_url: 'https://www.gamerpower.com/open/skull-and-bones',
+          end_date: '2026-12-17 16:00:00',
+          status: 'Active',
+          platforms: 'PC, Epic Games Store',
+          type: 'Game',
+        },
+        {
+          id: 502,
+          title: 'Expired Game Giveaway',
+          status: 'Expired',
+          platforms: 'PC, Epic Games Store',
+          type: 'Game',
+        },
+      ],
+      'epic',
+      NOW,
+    );
+
+    expect(games).toHaveLength(1);
+    expect(games[0]).toMatchObject({
+      id: 'epic:gp-501',
+      store: 'epic',
+      title: 'Skull and Bones Deluxe Edition',
+      freeUntil: '2026-12-17T16:00:00.000Z',
     });
   });
 });

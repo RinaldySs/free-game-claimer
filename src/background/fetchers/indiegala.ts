@@ -1,5 +1,6 @@
 import { stripHtml } from '../../shared/format';
 import type { FreeGame, StoreFetchResult } from '../../types';
+import { fetchFromGamerPower } from './gamerpower';
 
 const INDIEGALA_FREEBIES_URL = 'https://freebies.indiegala.com/';
 
@@ -52,19 +53,22 @@ export function parseIndieGalaHtml(html: string, now = new Date()): FreeGame[] {
 export async function fetchIndieGalaGames(): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
   try {
-    const res = await fetch(INDIEGALA_FREEBIES_URL, {
-      cache: 'no-store',
-      credentials: 'omit',
-    });
+    const res = await fetch(INDIEGALA_FREEBIES_URL, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
     const html = await res.text();
-    return {
-      store: 'indiegala',
-      games: parseIndieGalaHtml(html),
-      fetchedAt,
-    };
+    const games = parseIndieGalaHtml(html);
+    if (games.length > 0) {
+      return { store: 'indiegala', games, fetchedAt };
+    }
+  } catch {
+    // Fall through to GamerPower fallback
+  }
+
+  try {
+    const fallbackGames = await fetchFromGamerPower('indiegala');
+    return { store: 'indiegala', games: fallbackGames, fetchedAt };
   } catch (err) {
     return {
       store: 'indiegala',
