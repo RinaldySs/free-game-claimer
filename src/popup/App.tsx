@@ -89,12 +89,22 @@ export default function App() {
     setState(next);
   };
 
+  const handleOpenHistory = () => {
+    setActiveTab('settings');
+    requestAnimationFrame(() => {
+      document
+        .getElementById('claim-history-section')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
   return (
     <>
       <Header
         claimedCount={state.claimedHistory.length}
         isChecking={state.isChecking}
         onCheckNow={handleCheckNow}
+        onOpenHistory={handleOpenHistory}
       />
       <TabBar activeTab={activeTab} onChange={setActiveTab} />
 
@@ -115,7 +125,7 @@ export default function App() {
         ) : (
           <SettingsTab
             settings={state.settings}
-            claimedCount={state.claimedHistory.length}
+            claimedHistory={state.claimedHistory}
             onUpdateSettings={handleUpdateSettings}
             onClearHistory={handleClearHistory}
             onResetSettings={handleResetSettings}

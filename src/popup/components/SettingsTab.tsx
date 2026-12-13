@@ -3,11 +3,18 @@ import {
   STORE_ORDER,
   STORES,
 } from '../../shared/constants';
-import type { CheckIntervalMinutes, StoreId, UserSettings } from '../../types';
+import { formatClaimedDate } from '../../shared/format';
+import type {
+  CheckIntervalMinutes,
+  ClaimedRecord,
+  StoreId,
+  UserSettings,
+} from '../../types';
+import { openExternalUrl } from '../runtime';
 
 interface SettingsTabProps {
   settings: UserSettings;
-  claimedCount: number;
+  claimedHistory: ClaimedRecord[];
   onUpdateSettings: (patch: Partial<UserSettings>) => void;
   onClearHistory: () => void;
   onResetSettings: () => void;
@@ -15,7 +22,7 @@ interface SettingsTabProps {
 
 export function SettingsTab({
   settings,
-  claimedCount,
+  claimedHistory,
   onUpdateSettings,
   onClearHistory,
   onResetSettings,
@@ -122,14 +129,48 @@ export function SettingsTab({
         ))}
       </section>
 
-      <section className="settings-section">
-        <div className="settings-section-title">Data & Maintenance</div>
-        <div className="setting-desc">
-          Total recorded claims: <strong>{claimedCount}</strong>. All settings and history are
-          stored locally in your browser.
+      <section className="settings-section" id="claim-history-section">
+        <div className="settings-section-title">
+          Claim History ({claimedHistory.length})
         </div>
+
+        {claimedHistory.length === 0 ? (
+          <div className="setting-desc">No claimed games recorded yet.</div>
+        ) : (
+          <div className="history-list">
+            {claimedHistory.map((item) => (
+              <div className="history-item" key={item.id}>
+                <div className="history-info">
+                  <div
+                    className="history-title"
+                    onClick={() => openExternalUrl(item.storeUrl)}
+                    title={item.title}
+                  >
+                    {item.title}
+                  </div>
+                  <div className="history-meta">
+                    {STORES[item.store].displayName} · {formatClaimedDate(item.claimedAt)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-link-sm"
+                  onClick={() => openExternalUrl(item.storeUrl)}
+                >
+                  Store ↗
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="settings-footer-actions">
-          <button type="button" className="btn-danger-outline" onClick={onClearHistory}>
+          <button
+            type="button"
+            className="btn-danger-outline"
+            onClick={onClearHistory}
+            disabled={claimedHistory.length === 0}
+          >
             Clear Claim History
           </button>
           <button type="button" className="btn-secondary-outline" onClick={onResetSettings}>

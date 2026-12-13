@@ -13,6 +13,14 @@ export function formatFreeUntil(isoDate: string | null): string {
   return `Free until ${month} ${day}`;
 }
 
+export function formatClaimedDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return 'Claimed';
+  const month = SHORT_MONTHS[date.getMonth()];
+  const day = date.getDate();
+  return `Claimed ${month} ${day}`;
+}
+
 export function formatRelativeTime(isoDate: string | null): string {
   if (!isoDate) return 'Never checked';
   const diffMs = Date.now() - new Date(isoDate).getTime();

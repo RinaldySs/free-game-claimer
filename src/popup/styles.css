@@ -80,10 +80,21 @@ body {
   letter-spacing: -0.01em;
 }
 
-.header-subtitle {
+.header-subtitle-btn {
+  background: none;
+  border: none;
+  padding: 0;
   font-size: 11.5px;
   color: var(--text-secondary);
   margin-top: 1px;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+.header-subtitle-btn:hover {
+  color: var(--accent-green);
+  text-decoration: underline;
 }
 
 .icon-btn {
@@ -550,10 +561,60 @@ body {
   transform: translateX(16px);
 }
 
+.history-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+}
+
+.history-item + .history-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.history-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.history-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.history-title:hover {
+  color: var(--accent-green);
+}
+
+.history-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
 .settings-footer-actions {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
+}
+
+.btn-danger-outline:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-danger-outline {

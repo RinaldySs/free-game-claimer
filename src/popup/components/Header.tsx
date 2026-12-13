@@ -2,9 +2,10 @@ interface HeaderProps {
   claimedCount: number;
   isChecking: boolean;
   onCheckNow: () => void;
+  onOpenHistory: () => void;
 }
 
-export function Header({ claimedCount, isChecking, onCheckNow }: HeaderProps) {
+export function Header({ claimedCount, isChecking, onCheckNow, onOpenHistory }: HeaderProps) {
   return (
     <header className="header">
       <div className="header-brand">
@@ -21,9 +22,14 @@ export function Header({ claimedCount, isChecking, onCheckNow }: HeaderProps) {
         </div>
         <div>
           <h1 className="header-title">Free Game Claimer</h1>
-          <p className="header-subtitle">
+          <button
+            type="button"
+            className="header-subtitle-btn"
+            onClick={onOpenHistory}
+            title="View claimed games history"
+          >
             {claimedCount} {claimedCount === 1 ? 'game' : 'games'} claimed
-          </p>
+          </button>
         </div>
       </div>
 
