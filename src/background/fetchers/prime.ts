@@ -65,7 +65,10 @@ export function parsePrimeGamingHtml(html: string, now = new Date()): FreeGame[]
 export async function fetchPrimeGames(): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
   try {
-    const res = await fetch(PRIME_GAMING_HOME_URL);
+    const res = await fetch(PRIME_GAMING_HOME_URL, {
+      cache: 'no-store',
+      credentials: 'omit',
+    });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }

@@ -55,6 +55,8 @@ export async function fetchGogGames(): Promise<StoreFetchResult> {
   try {
     const res = await fetch(GOG_CATALOG_FREE_URL, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'omit',
     });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);

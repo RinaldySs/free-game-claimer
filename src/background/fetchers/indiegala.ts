@@ -52,7 +52,10 @@ export function parseIndieGalaHtml(html: string, now = new Date()): FreeGame[] {
 export async function fetchIndieGalaGames(): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
   try {
-    const res = await fetch(INDIEGALA_FREEBIES_URL);
+    const res = await fetch(INDIEGALA_FREEBIES_URL, {
+      cache: 'no-store',
+      credentials: 'omit',
+    });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }

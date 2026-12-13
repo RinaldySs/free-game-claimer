@@ -30,7 +30,7 @@
     "tabs"
   ],
   "host_permissions": [
-    "https://store-site-backend-static.ak.epicgames.com/*",
+    "https://*.ak.epicgames.com/*",
     "https://store.epicgames.com/*",
     "https://store.steampowered.com/*",
     "https://www.gog.com/*",

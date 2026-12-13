@@ -62,6 +62,8 @@ export async function fetchSteamGames(): Promise<StoreFetchResult> {
   try {
     const res = await fetch(STEAM_FREE_SPECIALS_URL, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'omit',
     });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);

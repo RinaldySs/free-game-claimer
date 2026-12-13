@@ -1,8 +1,10 @@
 import { stripHtml } from '../../shared/format';
 import type { FreeGame, StoreFetchResult } from '../../types';
 
-const EPIC_FREE_GAMES_URL =
-  'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US';
+const EPIC_FREE_GAMES_URLS = [
+  'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US',
+  'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US',
+];
 
 interface EpicPromotionalOffer {
   startDate?: string;
@@ -124,25 +126,34 @@ export function parseEpicResponse(data: EpicApiResponse, now = new Date()): Free
 
 export async function fetchEpicGames(): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
-  try {
-    const res = await fetch(EPIC_FREE_GAMES_URL, {
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+  let lastError = 'Failed to fetch Epic Games giveaways';
+
+  for (const url of EPIC_FREE_GAMES_URLS) {
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        credentials: 'omit',
+      });
+      if (!res.ok) {
+        lastError = `HTTP ${res.status}`;
+        continue;
+      }
+      const json = (await res.json()) as EpicApiResponse;
+      return {
+        store: 'epic',
+        games: parseEpicResponse(json),
+        fetchedAt,
+      };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : lastError;
     }
-    const json = (await res.json()) as EpicApiResponse;
-    return {
-      store: 'epic',
-      games: parseEpicResponse(json),
-      fetchedAt,
-    };
-  } catch (err) {
-    return {
-      store: 'epic',
-      games: [],
-      fetchedAt,
-      error: err instanceof Error ? err.message : 'Failed to fetch Epic Games giveaways',
-    };
   }
+
+  return {
+    store: 'epic',
+    games: [],
+    fetchedAt,
+    error: lastError,
+  };
 }
