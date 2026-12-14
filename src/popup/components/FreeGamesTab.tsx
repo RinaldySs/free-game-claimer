@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { STORES } from '../../shared/constants';
 import { formatRelativeTime } from '../../shared/format';
 import type { FreeGame, StoreId } from '../../types';
@@ -25,11 +26,16 @@ export function FreeGamesTab({
   onClaimGame,
   onClaimAll,
 }: FreeGamesTabProps) {
-  const filteredGames = selectedStore
+  const [showClaimed, setShowClaimed] = useState(false);
+
+  const storeGames = selectedStore
     ? games.filter((g) => g.store === selectedStore)
     : games;
 
-  const unclaimedCount = filteredGames.filter((g) => g.status !== 'claimed').length;
+  const unclaimedGames = storeGames.filter((g) => g.status !== 'claimed');
+  const claimedInViewCount = storeGames.length - unclaimedGames.length;
+  const visibleGames = showClaimed ? storeGames : unclaimedGames;
+
   const activeError = selectedStore ? storeErrors[selectedStore] : undefined;
 
   return (
@@ -38,19 +44,29 @@ export function FreeGamesTab({
 
       <div className="action-bar">
         <span className="action-meta">
-          {filteredGames.length} {filteredGames.length === 1 ? 'game' : 'games'} · Checked{' '}
-          {formatRelativeTime(lastCheckedAt)}
+          {unclaimedGames.length} available · Checked {formatRelativeTime(lastCheckedAt)}
         </span>
-        {unclaimedCount > 0 && (
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={isChecking}
-            onClick={() => onClaimAll(selectedStore ?? undefined)}
-          >
-            Claim All ({unclaimedCount})
-          </button>
-        )}
+        <div className="action-bar-right">
+          {claimedInViewCount > 0 && (
+            <button
+              type="button"
+              className="btn-link-sm"
+              onClick={() => setShowClaimed((prev) => !prev)}
+            >
+              {showClaimed ? 'Hide claimed' : `Show claimed (${claimedInViewCount})`}
+            </button>
+          )}
+          {unclaimedGames.length > 0 && (
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={isChecking}
+              onClick={() => onClaimAll(selectedStore ?? undefined)}
+            >
+              Claim All ({unclaimedGames.length})
+            </button>
+          )}
+        </div>
       </div>
 
       {activeError && selectedStore && (
@@ -59,20 +75,28 @@ export function FreeGamesTab({
         </div>
       )}
 
-      {filteredGames.length === 0 ? (
+      {visibleGames.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-title">
-            {isChecking ? 'Scanning stores for giveaways...' : 'No active free games found'}
+            {isChecking
+              ? 'Scanning stores for giveaways...'
+              : claimedInViewCount > 0
+                ? 'All caught up!'
+                : 'No active free games found'}
           </div>
           <p>
-            {selectedStore
-              ? `No current giveaways detected on ${STORES[selectedStore].displayName}.`
-              : 'Click Check above to scan Steam, Epic, GOG, IndieGala, and Prime Gaming.'}
+            {claimedInViewCount > 0
+              ? selectedStore
+                ? `You've already claimed all active giveaways on ${STORES[selectedStore].displayName}.`
+                : "You've already claimed all active giveaways across your enabled stores."
+              : selectedStore
+                ? `No current giveaways detected on ${STORES[selectedStore].displayName}.`
+                : 'Click Check above to scan Steam, Epic, GOG, IndieGala, and Prime Gaming.'}
           </p>
         </div>
       ) : (
         <div className="game-list">
-          {filteredGames.map((game) => (
+          {visibleGames.map((game) => (
             <GameCard key={game.id} game={game} onClaim={onClaimGame} />
           ))}
         </div>
