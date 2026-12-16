@@ -1,5 +1,5 @@
 import { addClaimedRecord, getGames, saveGames } from '../shared/storage';
-import type { ContentClaimResponse, FreeGame, UserSettings } from '../types';
+import type { ContentClaimResponse, FreeGame, StoreId, UserSettings } from '../types';
 import { notifyClaimOutcome, updateBadge } from './notifications';
 
 const TAB_LOAD_TIMEOUT_MS = 25_000;
@@ -58,6 +58,7 @@ function sendClaimMessage(
 async function updateGameStatus(
   gameId: string,
   patch: Partial<FreeGame>,
+  enabledStores: Record<StoreId, boolean>,
 ): Promise<FreeGame | null> {
   const games = await getGames();
   let updatedGame: FreeGame | null = null;
@@ -67,7 +68,7 @@ async function updateGameStatus(
     return updatedGame;
   });
   await saveGames(next);
-  await updateBadge(next);
+  await updateBadge(next, enabledStores);
   return updatedGame;
 }
 
@@ -80,7 +81,11 @@ export async function claimSingleGame(
   if (!game) return null;
   if (game.status === 'claimed') return game;
 
-  await updateGameStatus(gameId, { status: 'claiming', errorMessage: undefined });
+  await updateGameStatus(
+    gameId,
+    { status: 'claiming', errorMessage: undefined },
+    settings.enabledStores,
+  );
 
   let tabId: number | undefined;
   try {
@@ -100,11 +105,15 @@ export async function claimSingleGame(
     const response = await sendClaimMessage(tabId, game);
 
     if (response.status === 'claimed' || response.status === 'already_owned') {
-      const updated = await updateGameStatus(gameId, {
-        status: 'claimed',
-        claimedAt: new Date().toISOString(),
-        errorMessage: undefined,
-      });
+      const updated = await updateGameStatus(
+        gameId,
+        {
+          status: 'claimed',
+          claimedAt: new Date().toISOString(),
+          errorMessage: undefined,
+        },
+        settings.enabledStores,
+      );
       await addClaimedRecord(updated ?? game);
       await notifyClaimOutcome(settings, updated ?? game, 'claimed');
       if (settings.openInBackground) {
@@ -114,10 +123,14 @@ export async function claimSingleGame(
     }
 
     if (response.status === 'login_required') {
-      const updated = await updateGameStatus(gameId, {
-        status: 'login_required',
-        errorMessage: response.message ?? 'Please sign in to this store to claim.',
-      });
+      const updated = await updateGameStatus(
+        gameId,
+        {
+          status: 'login_required',
+          errorMessage: response.message ?? 'Please sign in to this store to claim.',
+        },
+        settings.enabledStores,
+      );
       // Bring tab to foreground so the user can sign in safely
       await chrome.tabs.update(tabId, { active: true }).catch(() => {});
       await notifyClaimOutcome(settings, updated ?? game, 'login_required');
@@ -125,27 +138,39 @@ export async function claimSingleGame(
     }
 
     if (response.status === 'captcha_required') {
-      const updated = await updateGameStatus(gameId, {
-        status: 'captcha_required',
-        errorMessage:
-          response.message ?? 'Security verification detected. Please complete it manually.',
-      });
+      const updated = await updateGameStatus(
+        gameId,
+        {
+          status: 'captcha_required',
+          errorMessage:
+            response.message ?? 'Security verification detected. Please complete it manually.',
+        },
+        settings.enabledStores,
+      );
       // Never bypass CAPTCHAs: surface the tab for manual user interaction
       await chrome.tabs.update(tabId, { active: true }).catch(() => {});
       await notifyClaimOutcome(settings, updated ?? game, 'captcha_required');
       return updated;
     }
 
-    const updated = await updateGameStatus(gameId, {
-      status: 'failed',
-      errorMessage: response.message ?? 'Could not complete automatic claim.',
-    });
+    const updated = await updateGameStatus(
+      gameId,
+      {
+        status: 'failed',
+        errorMessage: response.message ?? 'Could not complete automatic claim.',
+      },
+      settings.enabledStores,
+    );
     return updated;
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unexpected claim error';
-    return updateGameStatus(gameId, {
-      status: 'failed',
-      errorMessage: message,
-    });
+    return updateGameStatus(
+      gameId,
+      {
+        status: 'failed',
+        errorMessage: message,
+      },
+      settings.enabledStores,
+    );
   }
 }

@@ -2,14 +2,18 @@ import { STORE_ORDER, STORES } from '../../shared/constants';
 import type { StoreId } from '../../types';
 
 interface StoreFilterProps {
+  enabledStores: Record<StoreId, boolean>;
   selectedStore: StoreId | null;
   onSelect: (store: StoreId | null) => void;
 }
 
-export function StoreFilter({ selectedStore, onSelect }: StoreFilterProps) {
+export function StoreFilter({ enabledStores, selectedStore, onSelect }: StoreFilterProps) {
+  const visibleStores = STORE_ORDER.filter((storeId) => enabledStores[storeId]);
+  if (visibleStores.length === 0) return null;
+
   return (
     <div className="store-filter" role="group" aria-label="Filter by store">
-      {STORE_ORDER.map((storeId) => {
+      {visibleStores.map((storeId) => {
         const isActive = selectedStore === storeId;
         return (
           <button

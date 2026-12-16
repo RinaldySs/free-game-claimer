@@ -74,6 +74,9 @@ export default function App() {
     try {
       const next = await sendRuntimeMessage({ type: 'UPDATE_SETTINGS', settings: patch });
       setState(next);
+      if (selectedStore && !next.settings.enabledStores[selectedStore]) {
+        setSelectedStore(null);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save settings');
     }
@@ -114,6 +117,7 @@ export default function App() {
         {activeTab === 'games' ? (
           <FreeGamesTab
             games={state.games}
+            enabledStores={state.settings.enabledStores}
             selectedStore={selectedStore}
             lastCheckedAt={state.lastCheckedAt}
             isChecking={state.isChecking}

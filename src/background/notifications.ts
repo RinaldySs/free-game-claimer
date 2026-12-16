@@ -1,9 +1,16 @@
 import { STORES } from '../shared/constants';
-import type { FreeGame, UserSettings } from '../types';
+import type { FreeGame, StoreId, UserSettings } from '../types';
 
-export async function updateBadge(games: FreeGame[]): Promise<void> {
+export async function updateBadge(
+  games: FreeGame[],
+  enabledStores?: Record<StoreId, boolean>,
+): Promise<void> {
   const unclaimedCount = games.filter(
-    (g) => g.status === 'available' || g.status === 'login_required' || g.status === 'captcha_required',
+    (g) =>
+      (!enabledStores || enabledStores[g.store]) &&
+      (g.status === 'available' ||
+        g.status === 'login_required' ||
+        g.status === 'captcha_required'),
   ).length;
 
   await chrome.action.setBadgeText({

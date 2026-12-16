@@ -84,7 +84,7 @@ async function runGiveawayCheck(triggerAutoClaim: boolean): Promise<void> {
     const nowIso = new Date().toISOString();
     await saveGames(mergedGames);
     await setCheckStatus(false, nowIso, storeErrors);
-    await updateBadge(mergedGames);
+    await updateBadge(mergedGames, settings.enabledStores);
 
     if (newlyDiscovered.length > 0) {
       await notifyNewGames(settings, newlyDiscovered);
@@ -106,6 +106,7 @@ async function claimAllAvailable(storeFilter?: StoreId): Promise<void> {
   const [settings, games] = await Promise.all([getSettings(), getGames()]);
   const targets = games.filter(
     (g) =>
+      settings.enabledStores[g.store] &&
       (g.status === 'available' || g.status === 'failed' || g.status === 'login_required') &&
       (!storeFilter || g.store === storeFilter),
   );
@@ -125,7 +126,7 @@ chrome.runtime.onStartup.addListener(async () => {
   const settings = await getSettings();
   await syncCheckAlarm(settings.checkIntervalMinutes);
   const games = await getGames();
-  await updateBadge(games);
+  await updateBadge(games, settings.enabledStores);
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
@@ -166,6 +167,8 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
         if (message.settings.checkIntervalMinutes !== undefined) {
           await syncCheckAlarm(updated.checkIntervalMinutes);
         }
+        const games = await getGames();
+        await updateBadge(games, updated.enabledStores);
         const state = await getExtensionState();
         sendResponse(state);
         break;
@@ -179,6 +182,8 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
       case 'RESET_SETTINGS': {
         const defaults = await resetSettings();
         await syncCheckAlarm(defaults.checkIntervalMinutes);
+        const games = await getGames();
+        await updateBadge(games, defaults.enabledStores);
         const state = await getExtensionState();
         sendResponse(state);
         break;

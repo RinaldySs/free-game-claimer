@@ -7,6 +7,7 @@ import { StoreFilter } from './StoreFilter';
 
 interface FreeGamesTabProps {
   games: FreeGame[];
+  enabledStores: Record<StoreId, boolean>;
   selectedStore: StoreId | null;
   lastCheckedAt: string | null;
   isChecking: boolean;
@@ -18,6 +19,7 @@ interface FreeGamesTabProps {
 
 export function FreeGamesTab({
   games,
+  enabledStores,
   selectedStore,
   lastCheckedAt,
   isChecking,
@@ -28,19 +30,28 @@ export function FreeGamesTab({
 }: FreeGamesTabProps) {
   const [showClaimed, setShowClaimed] = useState(false);
 
-  const storeGames = selectedStore
-    ? games.filter((g) => g.store === selectedStore)
-    : games;
+  const hasEnabledStores = Object.values(enabledStores).some(Boolean);
+  const enabledGames = games.filter((g) => enabledStores[g.store]);
+  const activeSelectedStore =
+    selectedStore && enabledStores[selectedStore] ? selectedStore : null;
+
+  const storeGames = activeSelectedStore
+    ? enabledGames.filter((g) => g.store === activeSelectedStore)
+    : enabledGames;
 
   const unclaimedGames = storeGames.filter((g) => g.status !== 'claimed');
   const claimedInViewCount = storeGames.length - unclaimedGames.length;
   const visibleGames = showClaimed ? storeGames : unclaimedGames;
 
-  const activeError = selectedStore ? storeErrors[selectedStore] : undefined;
+  const activeError = activeSelectedStore ? storeErrors[activeSelectedStore] : undefined;
 
   return (
     <div>
-      <StoreFilter selectedStore={selectedStore} onSelect={onSelectStore} />
+      <StoreFilter
+        enabledStores={enabledStores}
+        selectedStore={activeSelectedStore}
+        onSelect={onSelectStore}
+      />
 
       <div className="action-bar">
         <span className="action-meta">
@@ -61,7 +72,7 @@ export function FreeGamesTab({
               type="button"
               className="btn-primary"
               disabled={isChecking}
-              onClick={() => onClaimAll(selectedStore ?? undefined)}
+              onClick={() => onClaimAll(activeSelectedStore ?? undefined)}
             >
               Claim All ({unclaimedGames.length})
             </button>
@@ -69,29 +80,33 @@ export function FreeGamesTab({
         </div>
       </div>
 
-      {activeError && selectedStore && (
+      {activeError && activeSelectedStore && (
         <div className="error-banner">
-          {STORES[selectedStore].displayName}: {activeError}
+          {STORES[activeSelectedStore].displayName}: {activeError}
         </div>
       )}
 
       {visibleGames.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-title">
-            {isChecking
-              ? 'Scanning stores for giveaways...'
-              : claimedInViewCount > 0
-                ? 'All caught up!'
-                : 'No active free games found'}
+            {!hasEnabledStores
+              ? 'All stores are disabled'
+              : isChecking
+                ? 'Scanning stores for giveaways...'
+                : claimedInViewCount > 0
+                  ? 'All caught up!'
+                  : 'No active free games found'}
           </div>
           <p>
-            {claimedInViewCount > 0
-              ? selectedStore
-                ? `You've already claimed all active giveaways on ${STORES[selectedStore].displayName}.`
-                : "You've already claimed all active giveaways across your enabled stores."
-              : selectedStore
-                ? `No current giveaways detected on ${STORES[selectedStore].displayName}.`
-                : 'Click Check above to scan Steam, Epic, GOG, IndieGala, and Prime Gaming.'}
+            {!hasEnabledStores
+              ? 'Enable at least one store in Settings to see free games.'
+              : claimedInViewCount > 0
+                ? activeSelectedStore
+                  ? `You've already claimed all active giveaways on ${STORES[activeSelectedStore].displayName}.`
+                  : "You've already claimed all active giveaways across your enabled stores."
+                : activeSelectedStore
+                  ? `No current giveaways detected on ${STORES[activeSelectedStore].displayName}.`
+                  : 'Click Check above to scan your enabled stores for free games.'}
           </p>
         </div>
       ) : (
