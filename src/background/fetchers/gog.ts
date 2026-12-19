@@ -51,10 +51,11 @@ export function parseGogCatalogResponse(data: GogCatalogResponse, now = new Date
   return games;
 }
 
-export async function fetchGogGames(): Promise<StoreFetchResult> {
+export async function fetchGogGames(region = 'US'): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
+  const url = `${GOG_CATALOG_FREE_URL}&countryCode=${encodeURIComponent(region.toUpperCase())}`;
   try {
-    const res = await fetch(GOG_CATALOG_FREE_URL, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }

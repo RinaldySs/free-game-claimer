@@ -31,7 +31,9 @@ export function FreeGamesTab({
   const [showClaimed, setShowClaimed] = useState(false);
 
   const hasEnabledStores = Object.values(enabledStores).some(Boolean);
-  const enabledGames = games.filter((g) => enabledStores[g.store]);
+  const enabledGames = games.filter(
+    (g) => enabledStores[g.store] && g.status !== 'region_unavailable',
+  );
   const activeSelectedStore =
     selectedStore && enabledStores[selectedStore] ? selectedStore : null;
 

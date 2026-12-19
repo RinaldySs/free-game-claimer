@@ -5,6 +5,7 @@ import { parseGogCatalogResponse } from '../background/fetchers/gog';
 import { parseIndieGalaHtml } from '../background/fetchers/indiegala';
 import { parsePrimeGamingHtml } from '../background/fetchers/prime';
 import { parseSteamSearchHtml } from '../background/fetchers/steam';
+import { detectRegionCode, resolveRegionCode } from '../shared/region';
 
 const NOW = new Date('2026-12-08T12:00:00.000Z');
 
@@ -187,5 +188,46 @@ describe('Store giveaway parsers', () => {
       title: 'Skull and Bones Deluxe Edition',
       freeUntil: '2026-12-17T16:00:00.000Z',
     });
+  });
+
+  it('filters out Epic games blacklisted in the selected region', () => {
+    const mockEpic = {
+      data: {
+        Catalog: {
+          searchStore: {
+            elements: [
+              {
+                id: 'blocked-id',
+                title: 'Courier of the Dead',
+                countriesBlacklist: ['ID', 'SG'],
+                price: { totalPrice: { discountPrice: 0, originalPrice: 1999 } },
+                promotions: {
+                  promotionalOffers: [
+                    {
+                      promotionalOffers: [
+                        {
+                          startDate: '2026-12-03T16:00:00.000Z',
+                          endDate: '2026-12-10T16:00:00.000Z',
+                          discountSetting: { discountPercentage: 0 },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    expect(parseEpicResponse(mockEpic, NOW, 'ID')).toHaveLength(0);
+    expect(parseEpicResponse(mockEpic, NOW, 'US')).toHaveLength(1);
+  });
+
+  it('detects region from timezone and locale accurately', () => {
+    expect(detectRegionCode('Asia/Jakarta', 'en-US')).toBe('ID');
+    expect(detectRegionCode('Unknown/Zone', 'en-GB')).toBe('GB');
+    expect(resolveRegionCode('id')).toBe('ID');
   });
 });

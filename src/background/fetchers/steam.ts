@@ -58,10 +58,11 @@ export function parseSteamSearchHtml(html: string, now = new Date()): FreeGame[]
   return games;
 }
 
-export async function fetchSteamGames(): Promise<StoreFetchResult> {
+export async function fetchSteamGames(region = 'US'): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
+  const url = `${STEAM_FREE_SPECIALS_URL}&cc=${encodeURIComponent(region.toUpperCase())}`;
   try {
-    const res = await fetch(STEAM_FREE_SPECIALS_URL, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }

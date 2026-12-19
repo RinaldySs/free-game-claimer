@@ -6,6 +6,7 @@ export type ClaimStatus =
   | 'claimed'
   | 'login_required'
   | 'captcha_required'
+  | 'region_unavailable'
   | 'failed';
 
 export interface FreeGame {
@@ -37,6 +38,7 @@ export interface UserSettings {
   autoClaim: boolean;
   notificationsEnabled: boolean;
   openInBackground: boolean;
+  region: string;
   enabledStores: Record<StoreId, boolean>;
 }
 
@@ -67,6 +69,12 @@ export type RuntimeMessage =
   | { type: 'CONTENT_CLAIM_REQUEST'; game: FreeGame };
 
 export interface ContentClaimResponse {
-  status: 'claimed' | 'already_owned' | 'login_required' | 'captcha_required' | 'failed';
+  status:
+    | 'claimed'
+    | 'already_owned'
+    | 'login_required'
+    | 'captcha_required'
+    | 'region_unavailable'
+    | 'failed';
   message?: string;
 }

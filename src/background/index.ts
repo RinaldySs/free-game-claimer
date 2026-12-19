@@ -69,7 +69,11 @@ async function runGiveawayCheck(triggerAutoClaim: boolean): Promise<void> {
 
         const merged: FreeGame = {
           ...fetchedGame,
-          status: alreadyClaimed ? 'claimed' : (previous?.status ?? 'available'),
+          status: alreadyClaimed
+            ? 'claimed'
+            : previous?.status === 'region_unavailable'
+              ? 'region_unavailable'
+              : (previous?.status ?? 'available'),
           claimedAt: previous?.claimedAt,
           discoveredAt: previous?.discoveredAt ?? fetchedGame.discoveredAt,
         };
@@ -163,12 +167,23 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
         break;
       }
       case 'UPDATE_SETTINGS': {
+        const prevSettings = await getSettings();
         const updated = await saveSettings(message.settings);
         if (message.settings.checkIntervalMinutes !== undefined) {
           await syncCheckAlarm(updated.checkIntervalMinutes);
         }
-        const games = await getGames();
-        await updateBadge(games, updated.enabledStores);
+        if (
+          message.settings.region !== undefined &&
+          message.settings.region !== prevSettings.region
+        ) {
+          // Reset region-specific cache and re-scan for the newly selected region
+          const existing = await getGames();
+          await saveGames(existing.filter((g) => g.status === 'claimed'));
+          await runGiveawayCheck(false);
+        } else {
+          const games = await getGames();
+          await updateBadge(games, updated.enabledStores);
+        }
         const state = await getExtensionState();
         sendResponse(state);
         break;

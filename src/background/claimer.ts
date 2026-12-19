@@ -153,6 +153,21 @@ export async function claimSingleGame(
       return updated;
     }
 
+    if (response.status === 'region_unavailable') {
+      const updated = await updateGameStatus(
+        gameId,
+        {
+          status: 'region_unavailable',
+          errorMessage: response.message ?? 'Unavailable in your region.',
+        },
+        settings.enabledStores,
+      );
+      if (settings.openInBackground) {
+        await chrome.tabs.remove(tabId).catch(() => {});
+      }
+      return updated;
+    }
+
     const updated = await updateGameStatus(
       gameId,
       {

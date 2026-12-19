@@ -2,10 +2,13 @@ import { stripHtml } from '../../shared/format';
 import type { FreeGame, StoreFetchResult } from '../../types';
 import { fetchFromGamerPower } from './gamerpower';
 
-const EPIC_FREE_GAMES_URLS = [
-  'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US',
-  'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US',
-];
+function buildEpicUrls(region: string): string[] {
+  const cc = encodeURIComponent(region.toUpperCase());
+  return [
+    `https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=${cc}&allowCountries=${cc}`,
+    `https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=${cc}&allowCountries=${cc}`,
+  ];
+}
 
 interface EpicPromotionalOffer {
   startDate?: string;
@@ -33,6 +36,8 @@ interface EpicElement {
       originalPrice?: number;
     };
   };
+  countriesBlacklist?: string[] | null;
+  countriesWhitelist?: string[] | null;
   promotions?: {
     promotionalOffers?: Array<{
       promotionalOffers?: EpicPromotionalOffer[];
@@ -75,11 +80,28 @@ function pickEpicSlug(el: EpicElement): string {
   return mappingSlug.replace(/\/home$/, '');
 }
 
-export function parseEpicResponse(data: EpicApiResponse, now = new Date()): FreeGame[] {
+export function parseEpicResponse(
+  data: EpicApiResponse,
+  now = new Date(),
+  region?: string,
+): FreeGame[] {
   const elements = data?.data?.Catalog?.searchStore?.elements ?? [];
   const games: FreeGame[] = [];
+  const upperRegion = region?.toUpperCase();
 
   for (const el of elements) {
+    if (upperRegion) {
+      if (el.countriesBlacklist?.some((c) => c.toUpperCase() === upperRegion)) {
+        continue;
+      }
+      if (
+        el.countriesWhitelist &&
+        el.countriesWhitelist.length > 0 &&
+        !el.countriesWhitelist.some((c) => c.toUpperCase() === upperRegion)
+      ) {
+        continue;
+      }
+    }
     const activePromoGroups = el.promotions?.promotionalOffers ?? [];
     let matchingOffer: EpicPromotionalOffer | null = null;
 
@@ -125,11 +147,11 @@ export function parseEpicResponse(data: EpicApiResponse, now = new Date()): Free
   return games;
 }
 
-export async function fetchEpicGames(): Promise<StoreFetchResult> {
+export async function fetchEpicGames(region = 'US'): Promise<StoreFetchResult> {
   const fetchedAt = new Date().toISOString();
   let lastError = 'Failed to fetch Epic Games giveaways';
 
-  for (const url of EPIC_FREE_GAMES_URLS) {
+  for (const url of buildEpicUrls(region)) {
     try {
       const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) {
@@ -139,7 +161,7 @@ export async function fetchEpicGames(): Promise<StoreFetchResult> {
       const json = (await res.json()) as EpicApiResponse;
       return {
         store: 'epic',
-        games: parseEpicResponse(json),
+        games: parseEpicResponse(json, new Date(), region),
         fetchedAt,
       };
     } catch (err) {

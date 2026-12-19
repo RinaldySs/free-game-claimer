@@ -16,6 +16,18 @@ function hasCaptchaPresent(): boolean {
   return captchaSelectors.some((sel) => document.querySelector(sel) !== null);
 }
 
+function isRegionUnavailablePage(): boolean {
+  const bodyText = (document.body?.innerText ?? '').toLowerCase();
+  const patterns = [
+    /currently unavailable in your platform or region/i,
+    /currently unavailable in your region/i,
+    /not available in your region/i,
+    /not available in your country/i,
+    /unavailable in your country/i,
+  ];
+  return patterns.some((re) => re.test(bodyText));
+}
+
 function findClickableByText(patterns: RegExp[], root: ParentNode = document): HTMLElement | null {
   const candidates = root.querySelectorAll<HTMLElement>(
     'button, a[role="button"], a.btn, input[type="submit"], [role="button"]',
@@ -183,6 +195,13 @@ async function claimOnPrime(): Promise<ContentClaimResponse> {
 }
 
 async function handleClaim(game: FreeGame): Promise<ContentClaimResponse> {
+  if (isRegionUnavailablePage()) {
+    return {
+      status: 'region_unavailable',
+      message: 'This content is currently unavailable in your platform or region.',
+    };
+  }
+
   switch (game.store) {
     case 'epic':
       return claimOnEpic();

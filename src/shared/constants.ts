@@ -67,6 +67,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   autoClaim: true,
   notificationsEnabled: true,
   openInBackground: true,
+  region: 'auto',
   enabledStores: {
     epic: true,
     prime: true,

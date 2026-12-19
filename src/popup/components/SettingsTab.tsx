@@ -4,6 +4,7 @@ import {
   STORES,
 } from '../../shared/constants';
 import { formatClaimedDate } from '../../shared/format';
+import { detectRegionCode, REGION_OPTIONS } from '../../shared/region';
 import type {
   CheckIntervalMinutes,
   ClaimedRecord,
@@ -36,10 +37,31 @@ export function SettingsTab({
     });
   };
 
+  const detectedRegion = detectRegionCode();
+
   return (
     <div>
       <section className="settings-section">
         <div className="settings-section-title">Schedule & Automation</div>
+
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Store Region</div>
+            <div className="setting-desc">Only fetch giveaways available in your country</div>
+          </div>
+          <select
+            className="select-input"
+            aria-label="Store Region"
+            value={settings.region}
+            onChange={(e) => onUpdateSettings({ region: e.target.value })}
+          >
+            {REGION_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.code === 'auto' ? `Auto (${detectedRegion})` : opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="setting-row">
           <div>
